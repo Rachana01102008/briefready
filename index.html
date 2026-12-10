@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BriefReady: audit a client request before you build it</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      fontFamily: {
+        sans: ['"Schibsted Grotesk"', 'system-ui', 'sans-serif'],
+        serif: ['"Source Serif 4"', 'Georgia', 'serif']
+      },
+      colors: {
+        ink: '#14212B', paper: '#EEF2F5', rule: '#D3DBE2', mute: '#5B6B78',
+        ok: '#1E7B57', okbg: '#CFEBDC', warn: '#8A5A00', warnbg: '#FFE7A0', gap: '#B3382C', gapbg: '#FBE9E6'
+      }
+    } }
+  };
+</script>
+<style>
+  body { background: #EEF2F5; color: #14212B; }
+  :focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; border-radius: 4px; }
+  mark.hl { color: inherit; padding: 1px 2px; border-radius: 3px; cursor: pointer; }
+  mark.hl-confirmed { background: #CFEBDC; box-shadow: inset 0 -2px 0 #1E7B57; }
+  mark.hl-unclear { background: #FFE7A0; box-shadow: inset 0 -2px 0 #C58A00; }
+  .flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 4px #2563EB55; } 100% { box-shadow: 0 0 0 0 #2563EB00; } }
+  .tbc { background: #FFF7DB; border-style: dashed !important; border-color: #C58A00 !important; }
+  textarea, input[type=text] { font-family: inherit; }
+  .tab[aria-selected="true"] { background: #14212B; color: #fff; }
+  .spin { animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .flash, .spin { animation: none; } }
+</style>
+</head>
+<body class="font-sans antialiased min-h-screen">
+
+<header class="border-b border-rule bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+    <div class="flex items-baseline gap-3">
+      <h1 class="text-xl font-bold tracking-tight">BriefReady</h1>
+      <p class="hidden sm:block text-sm text-mute">Know what the client actually said before you start.</p>
+    </div>
+    <button id="resetBtn" class="text-sm text-mute hover:text-ink underline underline-offset-4">Start over</button>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+  <!-- Input -->
+  <section aria-labelledby="inputTitle" class="bg-white border border-rule rounded-xl p-4 sm:p-6">
+    <h2 id="inputTitle" class="text-2xl sm:text-3xl font-semibold tracking-tight max-w-2xl">Paste the request. See what it really commits you to.</h2>
+    <p class="mt-2 text-mute max-w-2xl">Every confirmed point links back to the client's exact words. Anything vague or unstated is flagged, never guessed.</p>
+
+    <label for="rawInput" class="sr-only">Client request</label>
+    <textarea id="rawInput" rows="6" maxlength="10000" class="mt-4 w-full border border-rule rounded-lg p-3 font-serif text-[17px] leading-relaxed bg-paper/50 focus:bg-white"
+      placeholder="Paste the chat message or email here, for example: &quot;Build a modern website quickly&quot;"></textarea>
+
+    <div class="mt-3 flex flex-wrap items-center gap-3">
+      <button id="analyzeBtn" class="bg-ink text-white font-semibold rounded-lg px-5 py-2.5 hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2">
+        <svg id="spinner" class="hidden spin w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"/></svg>
+        <span id="analyzeLabel">Audit this request</span>
+      </button>
+      <span class="text-sm text-mute"><span id="charCount">0</span> / 10,000 characters</span>
+      <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
+        <span class="text-sm text-mute">Try a sample:</span>
+        <button class="preset text-sm border border-rule rounded-full px-3 py-1 hover:bg-paper" data-i="0">Vague bakery site</button>
+        <button class="preset text-sm border border-rule rounded-full px-3 py-1 hover:bg-paper" data-i="1">Mostly clear studio site</button>
+        <button class="preset text-sm border border-rule rounded-full px-3 py-1 hover:bg-paper" data-i="2">Dog-walker app</button>
+      </div>
+    </div>
+    <p id="errorBox" role="alert" class="hidden mt-3 text-sm bg-gapbg border border-gap/40 text-gap rounded-lg px-3 py-2"></p>
+  </section>
+
+  <!-- Results -->
+  <section id="results" class="hidden mt-6" aria-live="polite">
+    <div id="statsBar" class="flex flex-wrap gap-2 mb-4"></div>
+
+    <div class="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-6 items-start">
+      <aside class="lg:sticky lg:top-4 bg-white border border-rule rounded-xl p-4 sm:p-5" aria-labelledby="origTitle">
+        <h3 id="origTitle" class="font-semibold">Original wording</h3>
+        <p class="text-sm text-mute mt-1 flex flex-wrap gap-x-4 gap-y-1">
+          <span><mark class="hl hl-confirmed">Confirmed</mark></span>
+          <span><mark class="hl hl-unclear">Unclear</mark></span>
+          <span>Click a highlight to jump to its review.</span>
+        </p>
+        <div id="original" class="mt-3 font-serif text-[17px] leading-[1.75] whitespace-pre-wrap break-words max-h-[60vh] overflow-auto"></div>
+      </aside>
+
+      <div>
+        <div role="tablist" aria-label="Review sections" class="flex flex-wrap gap-1 bg-white border border-rule rounded-xl p-1">
+          <button role="tab" id="tab-review" aria-selected="true" aria-controls="panel-review" class="tab px-4 py-2 rounded-lg text-sm font-semibold">Review</button>
+          <button role="tab" id="tab-brief" aria-selected="false" aria-controls="panel-brief" class="tab px-4 py-2 rounded-lg text-sm font-semibold">Draft brief</button>
+          <button role="tab" id="tab-checklist" aria-selected="false" aria-controls="panel-checklist" class="tab px-4 py-2 rounded-lg text-sm font-semibold">Checklist <span id="chkBadge" class="font-normal opacity-80"></span></button>
+          <button role="tab" id="tab-questions" aria-selected="false" aria-controls="panel-questions" class="tab px-4 py-2 rounded-lg text-sm font-semibold">Client questions</button>
+        </div>
+
+        <div id="panel-review" role="tabpanel" aria-labelledby="tab-review" class="mt-4 space-y-6"></div>
+        <div id="panel-brief" role="tabpanel" aria-labelledby="tab-brief" class="mt-4 hidden"></div>
+        <div id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" class="mt-4 hidden"></div>
+        <div id="panel-questions" role="tabpanel" aria-labelledby="tab-questions" class="mt-4 hidden"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-ink text-white text-sm rounded-lg px-4 py-2 shadow-lg hidden"></div>
+
+<script>
+(() => {
+  // Same origin by default. To host the page separately, set window.BRIEFREADY_API = "https://your-api".
+  const API_BASE = (window.BRIEFREADY_API || "").replace(/\/$/, "");
+  const STORE = "briefready:v1";
+  const TBC = "To be confirmed";
+
+  const PRESETS = [
+    "Hi, we need a modern website for our bakery quickly. It should be simple and clean, with an online ordering page. Our budget is around $800. Let me know when you can start, ASAP please.",
+    "Please build a 5-page website for Lotus Yoga Studio: Home, Classes, Pricing, About and Contact. We will send all photos and copy by Dec 15. Launch must be on January 10. Keep it clean and easy to use on phones. Budget is $1,200 fixed. Done means the owner can approve each page on staging.",
+    "Need an app like Uber but for dog walkers. Make it user friendly and fast, with good design. Can you do it cheap? Want to launch soon."
+  ];
+
+  let state = { raw: "", result: null, tab: "review" };
+
+  const $ = (id) => document.getElementById(id);
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+    return el;
+  };
+
+  // ---------- persistence ----------
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (s && typeof s === "object") state = Object.assign(state, s); } catch (e) {}
+  }
+
+  // ---------- helpers ----------
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add("hidden"), 2000);
+  }
+  async function copy(text, okMsg = "Copied") {
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) {
+      const ta = h("textarea", { style: "position:fixed;opacity:0" }); ta.value = text;
+      document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    toast(okMsg);
+  }
+  function autosize(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; }
+  function jump(id) {
+    const el = $(id); if (!el) return;
+    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  }
+  function showError(msg) { const b = $("errorBox"); b.textContent = msg; b.classList.toggle("hidden", !msg); }
+  const card = "bg-white border border-rule rounded-xl p-4 sm:p-5";
+  const smallBtn = "text-sm border border-rule rounded-lg px-3 py-1.5 hover:bg-paper font-medium";
+
+  // ---------- analyze ----------
+  async function analyze() {
+    const raw = $("rawInput").value;
+    if (raw.trim().length < 5) return showError("Paste at least a sentence of the client's request.");
+    showError("");
+    setBusy(true);
+    try {
+      const res = await fetch(API_BASE + "/analyze", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw_request: raw })
+      });
+      if (!res.ok) {
+        let detail = "";
+        try { const j = await res.json(); detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch (e) {}
+        throw new Error(detail || ("Server returned " + res.status));
+      }
+      state.raw = raw; state.result = await res.json(); state.tab = "review";
+      save(); render();
+      $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) {
+      showError("The audit did not finish. " + e.message + " Your text is still here, so you can try again.");
+    } finally { setBusy(false); }
+  }
+  function setBusy(b) {
+    $("analyzeBtn").disabled = b; $("spinner").classList.toggle("hidden", !b);
+    $("analyzeLabel").textContent = b ? "Auditing..." : "Audit this request";
+  }
+
+  // ---------- render ----------
+  function render() {
+    const r = state.result;
+    $("results").classList.toggle("hidden", !r);
+    if (!r) return;
+    renderStats(); renderOriginal(); renderReview(); renderBrief(); renderChecklist(); renderQuestions(); selectTab(state.tab);
+  }
+
+  function renderStats() {
+    const s = state.result.verification_stats;
+    const chip = (n, label, cls) => h("div", { class: "rounded-lg border px-3 py-2 text-sm bg-white " + cls }, h("span", { class: "font-bold text-lg mr-1" }, String(n)), label);
+    $("statsBar").replaceChildren(
+      chip(s.confirmed_count, "confirmed", "border-ok/40 text-ok"),
+      chip(s.unclear_count, "unclear", "border-warn/40 text-warn"),
+      chip(s.missing_count, "missing", "border-gap/40 text-gap"),
+      chip(s.unverified_claims_blocked, "unverified claims blocked", "border-rule text-mute")
+    );
+  }
+
+  function renderOriginal() {
+    const r = state.result, raw = r.original_request, ranges = [];
+    const add = (q, type, ref) => { if (!q) return; const s = raw.indexOf(q); if (s >= 0) ranges.push({ s, e: s + q.length, type, ref }); };
+    r.confirmed_requirements.forEach((c, i) => add(c.verbatim_quote, "confirmed", "item-c" + i));
+    r.unclear_wording.forEach((u, i) => add(u.phrase, "unclear", "item-u" + i));
+    ranges.sort((a, b) => a.s - b.s || b.e - a.e);
+    const out = []; let pos = 0;
+    for (const g of ranges) {
+      if (g.s < pos) continue; // skip overlaps; the item still appears in the review
+      if (g.s > pos) out.push(raw.slice(pos, g.s));
+      out.push(h("mark", { class: "hl hl-" + g.type, tabindex: "0", role: "button", title: "Show review item",
+        onclick: () => jump(g.ref), onkeydown: (e) => { if (e.key === "Enter") jump(g.ref); } }, raw.slice(g.s, g.e)));
+      pos = g.e;
+    }
+    if (pos < raw.length) out.push(raw.slice(pos));
+    $("original").replaceChildren(...out);
+  }
+
+  function section(title, count, tone, kids, emptyMsg) {
+    return h("section", { class: card }, 
+      h("h3", { class: "font-semibold flex items-center gap-2" }, title, h("span", { class: "text-sm font-medium rounded-full px-2 py-0.5 " + tone }, String(count))),
+      count ? h("div", { class: "mt-3 space-y-3" }, kids) : h("p", { class: "mt-2 text-sm text-mute" }, emptyMsg));
+  }
+
+  function renderReview() {
+    const r = state.result;
+    const quote = (q) => h("blockquote", { class: "font-serif italic border-l-4 border-rule pl-3 text-[16px]" }, "\u201C" + q + "\u201D");
+    const conf = r.confirmed_requirements.map((c, i) => h("article", { id: "item-c" + i, class: "rounded-lg border border-ok/30 bg-okbg/30 p-3", onclick: () => jump("original") },
+      h("div", { class: "text-sm font-semibold text-ok" }, c.category), h("p", { class: "mt-0.5" }, c.summary), h("div", { class: "mt-2" }, quote(c.verbatim_quote))));
+    const unc = r.unclear_wording.map((u, i) => h("article", { id: "item-u" + i, class: "rounded-lg border border-warn/30 bg-warnbg/40 p-3" },
+      h("div", { class: "font-serif italic" }, "\u201C" + u.phrase + "\u201D"),
+      h("p", { class: "mt-1 text-sm" }, h("b", {}, "Risk: "), u.risk_reason),
+      h("p", { class: "mt-1 text-sm" }, h("b", {}, "Decide: "), u.clarification_needed)));
+    const mis = r.missing_decisions.map((m) => h("article", { class: "rounded-lg border border-dashed border-gap/50 bg-gapbg/60 p-3" },
+      h("div", { class: "flex flex-wrap items-center gap-2" }, h("b", {}, m.topic), h("span", { class: "text-xs rounded-full bg-white border border-gap/40 text-gap px-2 py-0.5" }, m.status)),
+      h("p", { class: "mt-1 text-sm" }, m.why_it_matters)));
+    $("panel-review").replaceChildren(
+      section("Confirmed", conf.length, "bg-okbg text-ok", conf, "Nothing in this request is specific enough to confirm."),
+      section("Unclear wording", unc.length, "bg-warnbg text-warn", unc, "No vague wording found."),
+      section("Missing decisions", mis.length, "bg-gapbg text-gap", mis, "No gaps found."));
+  }
+
+  // ----- draft brief (editable) -----
+  const BRIEF_FIELDS = [
+    ["project_overview", "Project overview"], ["confirmed_scope", "Confirmed scope (one item per line)"],
+    ["target_timeline", "Target timeline"], ["budget_and_constraints", "Budget and constraints"],
+    ["content_and_assets", "Content and assets"], ["definition_of_done", "Definition of done"]
+  ];
+  function briefToText() {
+    const b = state.result.draft_brief;
+    return "# Project Brief\n\n" + BRIEF_FIELDS.map(([k, label]) => {
+      const v = Array.isArray(b[k]) ? b[k].map((x) => "- " + x).join("\n") : b[k];
+      return "## " + label.replace(/ \(.*\)/, "") + "\n" + v;
+    }).join("\n\n");
+  }
+  function renderBrief() {
+    const b = state.result.draft_brief;
+    const wrap = h("div", { class: card },
+      h("div", { class: "flex flex-wrap items-center justify-between gap-2" },
+        h("div", {}, h("h3", { class: "font-semibold" }, "Draft brief"), h("p", { class: "text-sm text-mute" }, "Built only from confirmed facts. Dashed fields are still open. Edit anything.")),
+        h("button", { class: smallBtn, onclick: () => copy(briefToText(), "Brief copied") }, "Copy brief")));
+    for (const [k, label] of BRIEF_FIELDS) {
+      const isList = Array.isArray(b[k]);
+      const ta = h("textarea", { id: "brief-" + k, rows: "2", class: "mt-1 w-full border border-rule rounded-lg p-2.5 leading-relaxed" });
+      ta.value = isList ? b[k].join("\n") : b[k];
+      const mark = () => ta.classList.toggle("tbc", ta.value.includes(TBC));
+      ta.addEventListener("input", () => { b[k] = isList ? ta.value.split("\n").filter((x) => x.trim()) : ta.value; mark(); autosize(ta); save(); });
+      wrap.append(h("div", { class: "mt-4" }, h("label", { for: "brief-" + k, class: "text-sm font-semibold" }, label), ta));
+      requestAnimationFrame(() => { mark(); autosize(ta); });
+    }
+    $("panel-brief").replaceChildren(wrap);
+  }
+
+  // ----- checklist (editable) -----
+  function renderChecklist() {
+    const list = state.result.deliverables_checklist;
+    const done = list.filter((x) => x.completed).length;
+    $("chkBadge").textContent = list.length ? done + "/" + list.length : "";
+    const rows = list.map((it, i) => {
+      const cb = h("input", { type: "checkbox", class: "mt-1.5 w-5 h-5 accent-ink shrink-0", "aria-label": "Mark done", onchange: (e) => { it.completed = e.target.checked; save(); renderChecklist(); selectTab("checklist"); } });
+      cb.checked = !!it.completed;
+      const txt = h("input", { type: "text", value: it.task, "aria-label": "Task", class: "w-full border border-rule rounded-lg px-2.5 py-1.5 " + (it.completed ? "line-through text-mute" : ""),
+        oninput: (e) => { it.task = e.target.value; save(); } });
+      return h("li", { class: "flex gap-3 items-start" }, cb,
+        h("div", { class: "flex-1 min-w-0" }, txt,
+          h("p", { class: "mt-1 text-xs text-mute font-serif italic truncate", title: it.source_quote }, it.source_quote === "Added by you" ? "Added by you" : "From: \u201C" + it.source_quote + "\u201D")),
+        h("button", { class: "text-mute hover:text-gap text-sm px-2 py-1.5", "aria-label": "Delete task", onclick: () => { list.splice(i, 1); save(); renderChecklist(); selectTab("checklist"); } }, "Remove"));
+    });
+    const add = h("input", { type: "text", id: "newTask", placeholder: "Add your own task", class: "flex-1 border border-rule rounded-lg px-2.5 py-1.5" });
+    const addTask = () => {
+      const v = add.value.trim(); if (!v) return;
+      const n = list.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, "")) || 0), 0) + 1;
+      list.push({ id: "deliv-" + n, task: v, source_quote: "Added by you", completed: false });
+      save(); renderChecklist(); selectTab("checklist"); $("newTask").focus();
+    };
+    add.addEventListener("keydown", (e) => { if (e.key === "Enter") addTask(); });
+    const text = () => list.map((x) => (x.completed ? "- [x] " : "- [ ] ") + x.task).join("\n");
+    $("panel-checklist").replaceChildren(h("div", { class: card },
+      h("div", { class: "flex flex-wrap items-center justify-between gap-2" },
+        h("div", {}, h("h3", { class: "font-semibold" }, "Deliverables checklist"), h("p", { class: "text-sm text-mute" }, "Each task traces to confirmed wording. Check off, edit, or add your own.")),
+        h("button", { class: smallBtn, onclick: () => copy(text(), "Checklist copied") }, "Copy checklist")),
+      list.length ? h("ul", { class: "mt-4 space-y-3" }, rows) : h("p", { class: "mt-4 text-sm text-mute" }, "Nothing was confirmed firmly enough to become a task. Add your own below, or get answers to the client questions first."),
+      h("div", { class: "mt-4 flex gap-2" }, add, h("button", { class: smallBtn, onclick: addTask }, "Add task"))));
+  }
+
+  // ----- client questions (editable) -----
+  function renderQuestions() {
+    const qs = state.result.client_questions;
+    const text = () => qs.map((q, i) => (i + 1) + ". " + q.question).join("\n");
+    const rows = qs.map((q, i) => {
+      const ta = h("textarea", { rows: "2", "aria-label": "Question " + (i + 1), class: "w-full border border-rule rounded-lg p-2.5", oninput: (e) => { q.question = e.target.value; autosize(e.target); save(); } });
+      ta.value = q.question; requestAnimationFrame(() => autosize(ta));
+      return h("li", { class: "flex gap-3 items-start" },
+        h("span", { class: "mt-2 w-6 text-center font-semibold text-mute" }, String(i + 1)),
+        h("div", { class: "flex-1 min-w-0" }, h("span", { class: "text-xs font-semibold text-mute" }, q.category), ta),
+        h("button", { class: "text-mute hover:text-gap text-sm px-2 py-1.5", onclick: () => { qs.splice(i, 1); qs.forEach((x, j) => (x.priority = j + 1)); save(); renderQuestions(); selectTab("questions"); } }, "Remove"));
+    });
+    $("panel-questions").replaceChildren(h("div", { class: card },
+      h("div", { class: "flex flex-wrap items-center justify-between gap-2" },
+        h("div", {}, h("h3", { class: "font-semibold" }, "Questions for the client"), h("p", { class: "text-sm text-mute" }, "Most important first. Edit freely, then copy them all.")),
+        h("button", { class: "bg-ink text-white rounded-lg px-4 py-2 text-sm font-semibold hover:bg-black", onclick: () => copy(text(), "Questions copied") }, "Copy all questions")),
+      qs.length ? h("ol", { class: "mt-4 space-y-3" }, rows) : h("p", { class: "mt-4 text-sm text-mute" }, "No questions left."),
+      h("button", { class: smallBtn + " mt-4", onclick: () => { qs.push({ priority: qs.length + 1, category: "Scope", question: "" }); save(); renderQuestions(); selectTab("questions"); } }, "Add question")));
+  }
+
+  // ---------- tabs ----------
+  const TABS = ["review", "brief", "checklist", "questions"];
+  function selectTab(name) {
+    state.tab = name; save();
+    TABS.forEach((t) => {
+      $("tab-" + t).setAttribute("aria-selected", String(t === name));
+      $("panel-" + t).classList.toggle("hidden", t !== name);
+    });
+    if (name === "brief") document.querySelectorAll("#panel-brief textarea").forEach(autosize);
+    if (name === "questions") document.querySelectorAll("#panel-questions textarea").forEach(autosize);
+  }
+  TABS.forEach((t) => $("tab-" + t).addEventListener("click", () => selectTab(t)));
+
+  // ---------- wiring ----------
+  const input = $("rawInput");
+  const count = () => ($("charCount").textContent = input.value.length.toLocaleString());
+  input.addEventListener("input", () => { count(); state.raw = input.value; save(); });
+  input.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") analyze(); });
+  $("analyzeBtn").addEventListener("click", analyze);
+  document.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", () => { input.value = PRESETS[+b.dataset.i]; count(); state.raw = input.value; save(); input.focus(); }));
+  $("resetBtn").addEventListener("click", () => {
+    if (!confirm("Clear the request, the review, and all your edits?")) return;
+    state = { raw: "", result: null, tab: "review" }; input.value = ""; count(); showError(""); save(); render();
+  });
+
+  load(); input.value = state.raw || ""; count(); render();
+})();
+</script>
+</body>
+</html>
