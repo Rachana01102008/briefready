@@ -18,13 +18,15 @@
 - **Deployment:** Render & GitHub
 
 ## Run Locally
-bash
-git clone [https://github.com/vineetinamdarr/briefready.git](https://github.com/vineetinamdarr/briefready.git)
+
+```bash
+git clone https://github.com/vineetinamdarr/briefready.git
 cd briefready
 pip install -r requirements.txt
 echo GEMINI_API_KEY=your_api_key_here > .env
 uvicorn main:app --reload --port 8000
-Once running, open:
+```
+
 
 * **Web Interface:** `http://localhost:8000`
 * **Interactive API Docs (Swagger UI):** `http://localhost:8000/docs`
@@ -63,5 +65,5 @@ Built for **CodeEncoders India 2026 (WeCodeCoders)** by **Team Hack Grid**:
 
 * **Vineet Inamdar** — Backend & AI Pipeline (FastAPI, Pydantic schemas, Gemini structured extraction, quote-verification guardrail, Render deployment)
 * **Ritvik K** — Frontend Core & UI (Split-pane workspace, source-quote highlighter, editable brief, interactive checklist, copy/export)
-* **Rachana T** — Product & QA (Edge-case test suite, usability testing, structured feedback logging)
-* **Vaishalini M N** — Product, QA & Documentation (End-to-end validation, responsible-design review, submission decks, documentation)
+* **Rachana T** — Documentation & Product Presentation (README, local setup & API docs, realistic sample presets, Round 2 submission deck)
+* **Vaishalini M N** — Quality Assurance & Validation (Edge-case test suite, messy client prompt testing, `qa_log.md` feedback log, demo verification)
