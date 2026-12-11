@@ -54,25 +54,75 @@ tailwind.config = { theme: { extend: {
   @keyframes sh { to { background-position:-200% 0; } }
   .spin { animation:spin .9s linear infinite; } @keyframes spin { to { transform:rotate(360deg); } }
   @media (prefers-reduced-motion:reduce) { .pulse,.skel,.spin,.orb { animation:none; } }
+
+  /* ---- hold button (React Bits HoldButton, ported to plain CSS) ---- */
+  .hold-button { --hb-radius:18px; --hb-bg:rgba(255,255,255,.08); --hb-fill:#ec4899; --hb-text:#dbe4ff; --hb-fill-text:#fff; --hb-hold:1400ms; --hb-release:200ms; --hb-press:.97; --hb-wave:6px; --hb-w:0px; --hb-h:0px; --hb-cycles:1.3; --hb-p:0; --hb-ease-out:cubic-bezier(.23,1,.32,1);
+    --hb-shadow:inset 0 0 0 1px rgba(255,255,255,.16); --hb-glow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 32px -6px color-mix(in srgb,var(--hb-fill) 70%,transparent);
+    position:relative; display:inline-grid; place-items:center; isolation:isolate; margin:0; border:0; border-radius:var(--hb-radius); background:var(--hb-bg); color:var(--hb-text); font-family:inherit; font-weight:500; letter-spacing:.01em; line-height:1; box-shadow:var(--hb-shadow);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); cursor:pointer; outline:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+    transition:transform 160ms var(--hb-ease-out),box-shadow var(--hb-release) var(--hb-ease-out); }
+  .hold-button--sm { height:36px; padding:0 18px; font-size:13px; }
+  .hold-button[data-phase="holding"][data-input="pointer"] { transform:scale(var(--hb-press)); }
+  .hold-button[data-phase="holding"],.hold-button[data-phase="done"] { box-shadow:var(--hb-glow); }
+  .hold-button[data-phase="holding"] { transition:transform 160ms var(--hb-ease-out),box-shadow var(--hb-hold) linear; }
+  .hold-button:focus-visible { outline:2px solid var(--hb-fill); outline-offset:3px; }
+  .hold-button__pulse { position:absolute; inset:0; z-index:0; border-radius:var(--hb-radius); pointer-events:none; opacity:0; }
+  .hold-button[data-phase="done"] .hold-button__pulse { animation:hb-pulse 600ms var(--hb-ease-out) forwards; }
+  @keyframes hb-pulse { from { opacity:1; box-shadow:0 0 0 0 color-mix(in srgb,var(--hb-fill) 55%,transparent); } to { opacity:0; box-shadow:0 0 0 14px color-mix(in srgb,var(--hb-fill) 0%,transparent); } }
+  .hold-button__label { position:relative; z-index:2; display:grid; place-items:center; }
+  .hold-button__label > span { grid-area:1/1; display:inline-flex; align-items:center; gap:8px; white-space:nowrap; transition:opacity 200ms ease,filter 200ms ease; }
+  .hold-button__done { opacity:0; filter:blur(2px); }
+  .hold-button[data-phase="done"] .hold-button__idle { opacity:0; filter:blur(2px); }
+  .hold-button[data-phase="done"] .hold-button__done { opacity:1; filter:blur(0); }
+  .hold-button__clip { position:absolute; inset:0; z-index:3; clip-path:inset(0 round var(--hb-radius)); pointer-events:none; }
+  .hold-button__fill { position:absolute; inset:0; display:grid; place-items:center; background:var(--hb-fill); color:var(--hb-fill-text);
+    clip-path:inset(0 calc((1 - var(--hb-p)) * (100% + .75 * var(--hb-wave)) - var(--hb-p) * .25 * var(--hb-wave)) 0 0); }
+  .hold-button__crest { position:absolute; inset:0; display:grid; place-items:center; background:var(--hb-fill); color:var(--hb-fill-text);
+    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='200' viewBox='0 0 20 200' preserveAspectRatio='none'%3E%3Cpath d='M0 0H10C18 8 18 25.3 10 33.3S2 58.7 10 66.7S18 92 10 100S2 125.3 10 133.3S18 158.7 10 166.7S2 192 10 200H0Z'/%3E%3C/svg%3E");
+    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='200' viewBox='0 0 20 200' preserveAspectRatio='none'%3E%3Cpath d='M0 0H10C18 8 18 25.3 10 33.3S2 58.7 10 66.7S18 92 10 100S2 125.3 10 133.3S18 158.7 10 166.7S2 192 10 200H0Z'/%3E%3C/svg%3E");
+    -webkit-mask-repeat:repeat-y; mask-repeat:repeat-y; -webkit-mask-size:var(--hb-wave) calc(var(--hb-h) * 2); mask-size:var(--hb-wave) calc(var(--hb-h) * 2);
+    -webkit-mask-position-x:calc(-1 * var(--hb-wave) + var(--hb-p) * (var(--hb-w) + var(--hb-wave))); mask-position-x:calc(-1 * var(--hb-wave) + var(--hb-p) * (var(--hb-w) + var(--hb-wave)));
+    -webkit-mask-position-y:calc(-1 * var(--hb-p) * var(--hb-cycles) * var(--hb-h)); mask-position-y:calc(-1 * var(--hb-p) * var(--hb-cycles) * var(--hb-h)); }
+  .hold-button__label--fill { z-index:auto; }
+  .hold-button__sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  @media (prefers-reduced-motion:reduce) {
+    .hold-button { transform:none !important; }
+    .hold-button__fill { clip-path:inset(0); opacity:0; transition:opacity var(--hb-release) ease; } .hold-button__crest { display:none; }
+    .hold-button[data-phase="holding"] .hold-button__fill,.hold-button[data-phase="done"] .hold-button__fill { opacity:1; transition:opacity var(--hb-hold) linear; }
+  }
+  /* ---- tabs ---- */
+  .tabs { scrollbar-width:none; } .tabs::-webkit-scrollbar { display:none; }
+  .tab { position:relative; z-index:1; flex:1 1 auto; white-space:nowrap; border:0; background:transparent; border-radius:9999px; padding:14px 22px; font:inherit; font-size:1.05rem; font-weight:600; color:#9FB0D9; cursor:pointer; transition:color .3s; }
+  .tab:hover { color:#fff; } .tab[aria-selected="true"] { color:#fff; }
+  .tab-ind { position:absolute; z-index:0; top:6px; bottom:6px; left:0; width:0; border-radius:9999px; background:linear-gradient(135deg,#6366f1,#06b6d4 60%,#ec4899); box-shadow:0 8px 30px -8px rgba(99,102,241,.9); transition:transform .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1); }
+  .panel-in { animation:panelIn .5s cubic-bezier(.2,.8,.2,1); }
+  @keyframes panelIn { from { opacity:0; transform:translateY(16px) scale(.99); filter:blur(5px); } to { opacity:1; transform:none; filter:none; } }
+  @media (prefers-reduced-motion:reduce) { .panel-in,.tab-ind { animation:none; transition:none; } }
+  /* ---- signal intro ---- */
+  html.lock { overflow:hidden; }
+  #intro { position:fixed; inset:0; z-index:100; display:grid; place-content:center; text-align:center; background:radial-gradient(900px 520px at 50% 45%,#17276f 0%,#070f2c 72%); transition:opacity .8s ease,filter .8s ease,transform .8s ease; cursor:pointer; }
+  #intro.out { opacity:0; filter:blur(14px); transform:scale(1.06); pointer-events:none; }
+  .intro-word { font-weight:700; font-size:clamp(3rem,13vw,11rem); letter-spacing:-.04em; line-height:1; }
+  .sig { display:inline-block; color:rgba(255,255,255,.05); -webkit-text-stroke:1px rgba(255,255,255,.24); }
+  .sig.on { color:#fff; -webkit-text-stroke:0; text-shadow:0 0 6px #fff,0 0 22px #7dd3fc,0 0 48px #818cf8,0 0 90px #c026d3; animation:flick .9s linear both; }
+  @keyframes flick { 0%{opacity:.15} 8%{opacity:1} 12%{opacity:.12} 20%{opacity:.95} 26%{opacity:.1} 38%{opacity:1} 44%{opacity:.3} 60%{opacity:1} 100%{opacity:1} }
+  .intro-tag { margin-top:1.2rem; color:#9FB0D9; font-size:1.1rem; opacity:0; transition:opacity 1s ease; } #intro.tag .intro-tag { opacity:1; }
+  @media (prefers-reduced-motion:reduce) { .sig.on { animation:none; } }
 </style>
 </head>
-<body class="font-sans antialiased min-h-screen relative">
+\1
+<div id="intro" aria-hidden="true"><div id="introWord" class="intro-word"></div><p class="intro-tag">Know what the client actually said.</p></div>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div class="orb orb-a" aria-hidden="true"></div><div class="orb orb-b" aria-hidden="true"></div><div class="orb orb-c" aria-hidden="true"></div>
 
-<header class="fixed top-4 inset-x-0 z-30 px-4">
-  <div class="glass max-w-3xl mx-auto h-12 rounded-full border border-rule flex items-center justify-between pl-4 pr-2 shadow-[0_10px_40px_-12px_rgba(139,92,246,.7)]">
-    <div class="flex items-center gap-2.5">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke="#a5b4fc" stroke-width="2"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#67e8f9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="font-semibold text-lg tracking-tight">BriefReady</span>
-    </div>
-    <button id="resetBtn" class="text-sm text-mute hover:text-white rounded-full px-3 py-1.5 hover:glass/10">Clear everything</button>
-  </div>
+<header class="fixed top-0 inset-x-0 z-30 flex items-start justify-between px-5 pt-4 pointer-events-none">
+  <span class="pointer-events-auto font-semibold text-xl tracking-tight leading-9">BriefReady</span>
+  <button id="resetBtn" type="button" class="hold-button hold-button--sm pointer-events-auto"></button>
 </header>
 
-<main class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-16">
+<main class="relative z-10 w-full max-w-[1600px] mx-auto px-5 sm:px-10 pt-24 pb-16">
 
-  <section aria-labelledby="inputTitle" class="max-w-3xl">
+  <section aria-labelledby="inputTitle" class="w-full">
     <h1 id="inputTitle" class="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight">Find out what the client actually said.</h1>
     <p class="mt-3 text-mute text-lg max-w-xl">Paste a message or email. Every confirmed point is tied to the client&rsquo;s exact words, and anything vague or missing is flagged instead of guessed.</p>
 
@@ -117,11 +167,14 @@ tailwind.config = { theme: { extend: {
       </aside>
 
       <div class="min-w-0">
-        <div role="tablist" aria-label="Review sections" class="sticky top-20 z-10 tabbar flex gap-5 border-b border-rule overflow-x-auto">
-          <button role="tab" id="tab-review" aria-selected="true" aria-controls="panel-review" class="tab -mb-px border-b-2 border-transparent text-mute py-2.5 text-sm font-semibold whitespace-nowrap">Review</button>
-          <button role="tab" id="tab-brief" aria-selected="false" aria-controls="panel-brief" class="tab -mb-px border-b-2 border-transparent text-mute py-2.5 text-sm font-semibold whitespace-nowrap">Draft brief</button>
-          <button role="tab" id="tab-checklist" aria-selected="false" aria-controls="panel-checklist" class="tab -mb-px border-b-2 border-transparent text-mute py-2.5 text-sm font-semibold whitespace-nowrap">Checklist <span id="chkBadge" class="font-normal"></span></button>
-          <button role="tab" id="tab-questions" aria-selected="false" aria-controls="panel-questions" class="tab -mb-px border-b-2 border-transparent text-mute py-2.5 text-sm font-semibold whitespace-nowrap">Questions for client</button>
+        <div class="sticky top-16 z-20">
+          <div role="tablist" aria-label="Review sections" class="tabs glass relative flex gap-1 rounded-full border border-rule p-1.5 overflow-x-auto">
+            <span id="tabInd" class="tab-ind" aria-hidden="true"></span>
+            <button role="tab" id="tab-review" aria-selected="true" aria-controls="panel-review" class="tab">Review</button>
+            <button role="tab" id="tab-brief" aria-selected="false" aria-controls="panel-brief" class="tab">Draft brief</button>
+            <button role="tab" id="tab-checklist" aria-selected="false" aria-controls="panel-checklist" class="tab">Checklist <span id="chkBadge" class="font-normal opacity-80"></span></button>
+            <button role="tab" id="tab-questions" aria-selected="false" aria-controls="panel-questions" class="tab">Questions for client</button>
+          </div>
         </div>
         <div id="panel-review" role="tabpanel" aria-labelledby="tab-review" class="mt-4"></div>
         <div id="panel-brief" role="tabpanel" aria-labelledby="tab-brief" class="mt-4 hidden"></div>
@@ -134,6 +187,51 @@ tailwind.config = { theme: { extend: {
 
 <div id="toast" role="status" class="fixed bottom-5 left-1/2 -translate-x-1/2 glass border border-rule text-white text-sm rounded-full px-4 py-2 shadow-lg z-40 hidden"></div>
 
+<script>
+// Signal intro + hold-to-clear button
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const intro = document.getElementById("intro"), word = document.getElementById("introWord"), root = document.documentElement;
+  root.classList.add("lock");
+  const letters = [..."BriefReady"].map((ch) => { const e = document.createElement("span"); e.className = "sig"; e.textContent = ch; word.append(e); return e; });
+  const end = () => { if (intro.classList.contains("out")) return; intro.classList.add("out"); root.classList.remove("lock"); setTimeout(() => intro.remove(), 900); };
+  letters.forEach((e) => setTimeout(() => e.classList.add("on"), reduce ? 0 : 250 + Math.random() * 1500));
+  setTimeout(() => intro.classList.add("tag"), reduce ? 0 : 1500);
+  setTimeout(end, reduce ? 700 : 3000);
+  intro.addEventListener("click", end); addEventListener("keydown", end, { once: true });
+
+  const b = document.getElementById("resetBtn"), HOLD = 1400, REL = 200, DONE = 1200;
+  const lab = (f) => `<span class="hold-button__label${f ? " hold-button__label--fill" : ""}"><span class="hold-button__idle">Hold to clear</span><span class="hold-button__done">Cleared</span></span>`;
+  b.innerHTML = `<span class="hold-button__pulse"></span>${lab()}<span class="hold-button__clip"><span class="hold-button__fill">${lab(1)}</span><span class="hold-button__crest">${lab(1)}</span></span><span class="hold-button__sr">Press and hold for 1.4 seconds to clear the request and review</span>`;
+  b.style.setProperty("--hb-cycles", HOLD / 1100); b.dataset.phase = "idle";
+  const measure = () => { b.style.setProperty("--hb-w", b.offsetWidth + "px"); b.style.setProperty("--hb-h", b.offsetHeight + "px"); };
+  measure(); new ResizeObserver(measure).observe(b);
+  let phase = "idle", p = 0, raf = 0, kind = null, pid = null, rect = null;
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+  const set = (v) => { p = v; b.style.setProperty("--hb-p", v.toFixed(4)); };
+  const go = (x, k) => { phase = x; kind = k || null; b.dataset.phase = x; if (k) b.dataset.input = k; else delete b.dataset.input; };
+  const drive = (to, dur, ease, cb) => {
+    cancelAnimationFrame(raf); const from = p, t0 = performance.now();
+    const step = (n) => { const t = Math.min(1, (n - t0) / dur); set(from + (to - from) * ease(t)); if (t < 1) raf = requestAnimationFrame(step); else if (cb) cb(); };
+    raf = requestAnimationFrame(step);
+  };
+  const finish = () => {
+    if (phase !== "holding") return;
+    go("done", kind); document.dispatchEvent(new Event("briefready:reset"));
+    setTimeout(() => { go("idle"); drive(0, REL, easeOut); }, DONE);
+  };
+  const begin = (k) => { if (phase !== "idle") return false; rect = b.getBoundingClientRect(); go("holding", k); drive(1, HOLD, (t) => t, finish); return true; };
+  const release = () => { if (phase !== "holding") return; go("idle"); drive(0, REL, easeOut); };
+  b.addEventListener("pointerdown", (e) => { if (e.button !== 0 || !e.isPrimary || pid !== null) return; if (!begin("pointer")) return; pid = e.pointerId; try { b.setPointerCapture(pid); } catch (x) {} });
+  const up = (e) => { if (e.pointerId !== pid) return; pid = null; release(); };
+  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
+  b.addEventListener("pointermove", (e) => { if (e.pointerId === pid && rect && (e.clientX < rect.left - 10 || e.clientX > rect.right + 10 || e.clientY < rect.top - 10 || e.clientY > rect.bottom + 10)) up(e); });
+  b.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (kind === "key") release(); return; } if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) begin("key"); } });
+  b.addEventListener("keyup", (e) => { if ((e.key === " " || e.key === "Enter") && kind === "key") { e.preventDefault(); release(); } });
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+  addEventListener("blur", () => { pid = null; release(); });
+})();
+</script>
 <script>
 // Particle background and the lit edge on the audit button (no libraries)
 (() => {
@@ -380,11 +478,22 @@ tailwind.config = { theme: { extend: {
   }
 
   const TABS = ["review", "brief", "checklist", "questions"];
+  function moveInd() {
+    const b = document.querySelector('.tab[aria-selected="true"]'), i = $("tabInd");
+    if (!b || !b.offsetWidth) return;
+    i.style.width = b.offsetWidth + "px"; i.style.transform = "translateX(" + b.offsetLeft + "px)";
+  }
   function selectTab(name) {
     state.tab = name; save();
-    TABS.forEach((t) => { $("tab-" + t).setAttribute("aria-selected", String(t === name)); $("panel-" + t).classList.toggle("hidden", t !== name); });
+    TABS.forEach((t) => {
+      const on = t === name, p = $("panel-" + t), was = !p.classList.contains("hidden");
+      $("tab-" + t).setAttribute("aria-selected", String(on)); p.classList.toggle("hidden", !on);
+      if (on && !was) { p.classList.remove("panel-in"); void p.offsetWidth; p.classList.add("panel-in"); }
+    });
     document.querySelectorAll("#panel-" + name + " textarea").forEach(autosize);
+    moveInd();
   }
+  addEventListener("resize", moveInd); if (document.fonts) document.fonts.ready.then(moveInd);
   TABS.forEach((t) => $("tab-" + t).addEventListener("click", () => selectTab(t)));
 
   const input = $("rawInput"), count = () => ($("charCount").textContent = input.value.length.toLocaleString());
@@ -392,8 +501,7 @@ tailwind.config = { theme: { extend: {
   input.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") analyze(); });
   $("analyzeBtn").addEventListener("click", analyze);
   document.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", () => { input.value = PRESETS[+b.dataset.i]; count(); state.raw = input.value; save(); input.focus(); }));
-  $("resetBtn").addEventListener("click", () => {
-    if (!confirm("Clear the request, the review, and all your edits?")) return;
+  document.addEventListener("briefready:reset", () => {
     state = { raw: "", result: null, tab: "review" }; input.value = ""; count(); showError(""); save(); render();
   });
   load(); input.value = state.raw || ""; count(); render();
