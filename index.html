@@ -110,12 +110,12 @@ tailwind.config = { theme: { extend: {
   @media (prefers-reduced-motion:reduce) { .sig.on { animation:none; } }
 </style>
 </head>
-\1
+<body class="font-sans antialiased min-h-screen relative">
 <div id="intro" aria-hidden="true"><div id="introWord" class="intro-word"></div><p class="intro-tag">Know what the client actually said.</p></div>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div class="orb orb-a" aria-hidden="true"></div><div class="orb orb-b" aria-hidden="true"></div><div class="orb orb-c" aria-hidden="true"></div>
 
-<header class="fixed top-0 inset-x-0 z-30 flex items-start justify-between px-5 pt-4 pointer-events-none">
+<header class="absolute top-0 inset-x-0 z-30 flex items-start justify-between px-5 pt-4 pointer-events-none">
   <span class="pointer-events-auto font-semibold text-xl tracking-tight leading-9">BriefReady</span>
   <button id="resetBtn" type="button" class="hold-button hold-button--sm pointer-events-auto"></button>
 </header>
