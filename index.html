@@ -6,101 +6,124 @@
 <title>BriefReady: audit a client request before you build it</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
-  tailwind.config = {
-    theme: { extend: {
-      fontFamily: {
-        sans: ['"Schibsted Grotesk"', 'system-ui', 'sans-serif'],
-        serif: ['"Source Serif 4"', 'Georgia', 'serif']
-      },
-      colors: {
-        ink: '#14212B', paper: '#EEF2F5', rule: '#D3DBE2', mute: '#5B6B78',
-        ok: '#1E7B57', okbg: '#CFEBDC', warn: '#8A5A00', warnbg: '#FFE7A0', gap: '#B3382C', gapbg: '#FBE9E6'
-      }
-    } }
-  };
+tailwind.config = { theme: { extend: {
+  fontFamily: { sans: ['"Instrument Sans"','system-ui','sans-serif'], serif: ['Newsreader','Georgia','serif'] },
+  colors: { ink:'#EEF3FF', ground:'#0A1A44', rule:'rgba(255,255,255,.16)', mute:'#9FB0D9', ok:'#6EE7B7', okbg:'#10B981', warn:'#FCD34D', warnbg:'#F59E0B', gap:'#FDA4AF', gapbg:'#F43F5E' }
+} } };
 </script>
 <style>
-  body { background: #EEF2F5; color: #14212B; }
-  :focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; border-radius: 4px; }
-  mark.hl { color: inherit; padding: 1px 2px; border-radius: 3px; cursor: pointer; }
-  mark.hl-confirmed { background: #CFEBDC; box-shadow: inset 0 -2px 0 #1E7B57; }
-  mark.hl-unclear { background: #FFE7A0; box-shadow: inset 0 -2px 0 #C58A00; }
-  .flash { animation: flash 1.2s ease-out; }
-  @keyframes flash { 0% { box-shadow: 0 0 0 4px #2563EB55; } 100% { box-shadow: 0 0 0 0 #2563EB00; } }
-  .tbc { background: #FFF7DB; border-style: dashed !important; border-color: #C58A00 !important; }
-  textarea, input[type=text] { font-family: inherit; }
-  .tab[aria-selected="true"] { background: #14212B; color: #fff; }
-  .spin { animation: spin 0.9s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .flash, .spin { animation: none; } }
+  html { background:#0a1a44; }
+  body { color:#EEF3FF; background:
+      radial-gradient(1100px 620px at 12% -8%, rgba(99,102,241,.55), transparent 60%),
+      radial-gradient(900px 560px at 95% 4%, rgba(6,182,212,.35), transparent 58%),
+      radial-gradient(900px 640px at 55% 112%, rgba(219,39,119,.4), transparent 60%), #0a1a44;
+    background-attachment:fixed; }
+  input, textarea { color:inherit; background:rgba(255,255,255,.05); font-family:inherit; }
+  input::placeholder, textarea::placeholder { color:#8da0cf; }
+  ::selection { background:rgba(125,211,252,.35); }
+  :focus-visible { outline:3px solid #7dd3fc; outline-offset:2px; border-radius:4px; }
+  .glass { background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04)); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); box-shadow:inset 0 1px 0 rgba(255,255,255,.12); }
+  .tabbar { background:rgba(10,26,68,.72); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
+  #bg { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  .orb { position:fixed; z-index:0; border-radius:9999px; filter:blur(70px); opacity:.45; pointer-events:none; animation:float 14s ease-in-out infinite; }
+  .orb-a { width:380px; height:380px; left:-80px; top:18%; background:#6366f1; }
+  .orb-b { width:340px; height:340px; right:-60px; top:48%; background:#06b6d4; animation-delay:-5s; }
+  .orb-c { width:300px; height:300px; left:40%; bottom:-120px; background:#db2777; animation-delay:-9s; }
+  @keyframes float { 0%,100% { transform:translate3d(0,0,0); } 50% { transform:translate3d(30px,-40px,0); } }
+  /* specular button: a lit arc on the edge that follows the cursor */
+  .spec { --a:0deg; --i:.4; position:relative; isolation:isolate; border:0; border-radius:14px; padding:13px 28px; font:inherit; font-weight:600; color:#fff;
+    background:rgba(255,255,255,.08); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); box-shadow:inset 0 0 0 1px rgba(255,255,255,.16), 0 10px 24px -14px rgba(0,0,0,.6); cursor:pointer; transition:transform .25s cubic-bezier(.2,.8,.2,1); }
+  .spec:active { transform:scale(.97); } .spec:disabled { opacity:.6; cursor:not-allowed; }
+  .spec::before, .spec::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1;
+    background:conic-gradient(from calc(var(--a) - 60deg), transparent 0deg, rgba(103,232,249,.95) 60deg, transparent 120deg, transparent 360deg); opacity:var(--i); }
+  .spec::before { padding:1.5px; -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0); z-index:1; }
+  .spec::after { filter:blur(14px); inset:-2px; opacity:calc(var(--i) * .45); }
+  mark.hl { color:inherit; padding:1px 2px; border-radius:3px; cursor:pointer; }
+  mark.hl-confirmed { background:rgba(52,211,153,.22); box-shadow:inset 0 -2px 0 #6EE7B7; }
+  mark.hl-unclear { background:rgba(251,191,36,.24); box-shadow:inset 0 -2px 0 #FBBF24; }
+  .pulse { animation:pulse 1.3s ease-out; }
+  @keyframes pulse { 0%{ outline:3px solid #7dd3fc; outline-offset:3px; } 100%{ outline:3px solid transparent; outline-offset:6px; } }
+  .rail-ok { border-left:4px solid #6EE7B7; } .rail-warn { border-left:4px solid #FBBF24; } .rail-gap { border-left:4px dashed #FDA4AF; }
+  .gr-ok { background:linear-gradient(90deg,#34d399,#5eead4); } .gr-warn { background:linear-gradient(90deg,#fcd34d,#fb923c); } .gr-gap { background:linear-gradient(90deg,#fb7185,#ec4899); }
+  .tbc { background:rgba(251,191,36,.12); border-style:dashed !important; border-color:#FBBF24 !important; }
+  .tab[aria-selected="true"] { border-color:#7dd3fc; color:#fff; }
+  .skel { background:linear-gradient(90deg,rgba(255,255,255,.06) 25%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.06) 75%); background-size:200% 100%; animation:sh 1.2s linear infinite; border-radius:8px; }
+  @keyframes sh { to { background-position:-200% 0; } }
+  .spin { animation:spin .9s linear infinite; } @keyframes spin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce) { .pulse,.skel,.spin,.orb { animation:none; } }
 </style>
 </head>
-<body class="font-sans antialiased min-h-screen">
+<body class="font-sans antialiased min-h-screen relative">
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="orb orb-a" aria-hidden="true"></div><div class="orb orb-b" aria-hidden="true"></div><div class="orb orb-c" aria-hidden="true"></div>
 
-<header class="border-b border-rule bg-white">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-    <div class="flex items-baseline gap-3">
-      <h1 class="text-xl font-bold tracking-tight">BriefReady</h1>
-      <p class="hidden sm:block text-sm text-mute">Know what the client actually said before you start.</p>
+<header class="fixed top-4 inset-x-0 z-30 px-4">
+  <div class="glass max-w-3xl mx-auto h-12 rounded-full border border-rule flex items-center justify-between pl-4 pr-2 shadow-[0_10px_40px_-12px_rgba(139,92,246,.7)]">
+    <div class="flex items-center gap-2.5">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke="#a5b4fc" stroke-width="2"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#67e8f9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="font-semibold text-lg tracking-tight">BriefReady</span>
     </div>
-    <button id="resetBtn" class="text-sm text-mute hover:text-ink underline underline-offset-4">Start over</button>
+    <button id="resetBtn" class="text-sm text-mute hover:text-white rounded-full px-3 py-1.5 hover:glass/10">Clear everything</button>
   </div>
 </header>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+<main class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-16">
 
-  <!-- Input -->
-  <section aria-labelledby="inputTitle" class="bg-white border border-rule rounded-xl p-4 sm:p-6">
-    <h2 id="inputTitle" class="text-2xl sm:text-3xl font-semibold tracking-tight max-w-2xl">Paste the request. See what it really commits you to.</h2>
-    <p class="mt-2 text-mute max-w-2xl">Every confirmed point links back to the client's exact words. Anything vague or unstated is flagged, never guessed.</p>
+  <section aria-labelledby="inputTitle" class="max-w-3xl">
+    <h1 id="inputTitle" class="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight">Find out what the client actually said.</h1>
+    <p class="mt-3 text-mute text-lg max-w-xl">Paste a message or email. Every confirmed point is tied to the client&rsquo;s exact words, and anything vague or missing is flagged instead of guessed.</p>
 
     <label for="rawInput" class="sr-only">Client request</label>
-    <textarea id="rawInput" rows="6" maxlength="10000" class="mt-4 w-full border border-rule rounded-lg p-3 font-serif text-[17px] leading-relaxed bg-paper/50 focus:bg-white"
-      placeholder="Paste the chat message or email here, for example: &quot;Build a modern website quickly&quot;"></textarea>
-
-    <div class="mt-3 flex flex-wrap items-center gap-3">
-      <button id="analyzeBtn" class="bg-ink text-white font-semibold rounded-lg px-5 py-2.5 hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2">
-        <svg id="spinner" class="hidden spin w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"/></svg>
-        <span id="analyzeLabel">Audit this request</span>
-      </button>
-      <span class="text-sm text-mute"><span id="charCount">0</span> / 10,000 characters</span>
-      <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
-        <span class="text-sm text-mute">Try a sample:</span>
-        <button class="preset text-sm border border-rule rounded-full px-3 py-1 hover:bg-paper" data-i="0">Vague bakery site</button>
-        <button class="preset text-sm border border-rule rounded-full px-3 py-1 hover:bg-paper" data-i="1">Mostly clear studio site</button>
-        <button class="preset text-sm border border-rule rounded-full px-3 py-1 hover:bg-paper" data-i="2">Dog-walker app</button>
+    <div class="mt-5 glass border border-rule rounded-xl focus-within:border-ink">
+      <textarea id="rawInput" rows="5" maxlength="10000" class="w-full bg-transparent p-4 font-serif text-[18px] leading-relaxed resize-y rounded-xl focus:outline-none"
+        placeholder="Paste the client&rsquo;s message here&hellip;"></textarea>
+      <div class="flex flex-wrap items-center gap-3 border-t border-rule px-3 py-2.5">
+        <button id="analyzeBtn" class="spec inline-flex items-center gap-2">
+          <svg id="spinner" class="hidden spin w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"/></svg>
+          <span id="analyzeLabel">Audit this request</span>
+        </button>
+        <span class="text-xs text-mute hidden sm:inline">Ctrl+Enter to run</span>
+        <span class="text-sm text-mute ml-auto"><span id="charCount">0</span> / 10,000</span>
       </div>
     </div>
-    <p id="errorBox" role="alert" class="hidden mt-3 text-sm bg-gapbg border border-gap/40 text-gap rounded-lg px-3 py-2"></p>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <span class="text-sm text-mute">No request handy? Try</span>
+      <button class="preset text-sm glass border border-rule rounded-full px-3 py-1 hover:border-ink" data-i="0">a vague bakery site</button>
+      <button class="preset text-sm glass border border-rule rounded-full px-3 py-1 hover:border-ink" data-i="1">a mostly clear studio site</button>
+      <button class="preset text-sm glass border border-rule rounded-full px-3 py-1 hover:border-ink" data-i="2">a dog-walker app</button>
+    </div>
+    <p id="errorBox" role="alert" class="hidden mt-3 text-sm bg-gapbg/20 border border-gap/40 text-gap rounded-lg px-3 py-2"></p>
   </section>
 
-  <!-- Results -->
-  <section id="results" class="hidden mt-6" aria-live="polite">
-    <div id="statsBar" class="flex flex-wrap gap-2 mb-4"></div>
+  <section id="loading" class="hidden mt-8" aria-hidden="true">
+    <div class="skel h-12 mb-4"></div>
+    <div class="grid lg:grid-cols-[5fr_7fr] gap-6"><div class="skel h-64"></div><div class="skel h-64"></div></div>
+  </section>
 
-    <div class="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-6 items-start">
-      <aside class="lg:sticky lg:top-4 bg-white border border-rule rounded-xl p-4 sm:p-5" aria-labelledby="origTitle">
-        <h3 id="origTitle" class="font-semibold">Original wording</h3>
-        <p class="text-sm text-mute mt-1 flex flex-wrap gap-x-4 gap-y-1">
-          <span><mark class="hl hl-confirmed">Confirmed</mark></span>
-          <span><mark class="hl hl-unclear">Unclear</mark></span>
-          <span>Click a highlight to jump to its review.</span>
-        </p>
-        <div id="original" class="mt-3 font-serif text-[17px] leading-[1.75] whitespace-pre-wrap break-words max-h-[60vh] overflow-auto"></div>
+  <section id="results" class="hidden mt-8" aria-live="polite">
+    <div id="statsBar" class="glass border border-rule rounded-xl p-4"></div>
+
+    <div class="mt-6 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-6 items-start">
+      <aside class="lg:sticky lg:top-4 glass border border-rule rounded-xl" aria-labelledby="origTitle">
+        <div class="px-4 pt-4 flex items-baseline justify-between gap-3">
+          <h2 id="origTitle" class="font-semibold">The client&rsquo;s words</h2>
+          <p class="text-xs text-mute flex gap-3"><span><mark class="hl hl-confirmed">clear</mark></span><span><mark class="hl hl-unclear">vague</mark></span></p>
+        </div>
+        <div id="original" class="px-4 py-3 font-serif text-[18px] leading-[1.7] whitespace-pre-wrap break-words max-h-[55vh] overflow-auto"></div>
+        <p class="px-4 pb-3 text-xs text-mute">Select a highlight to see its review.</p>
       </aside>
 
-      <div>
-        <div role="tablist" aria-label="Review sections" class="flex flex-wrap gap-1 bg-white border border-rule rounded-xl p-1">
-          <button role="tab" id="tab-review" aria-selected="true" aria-controls="panel-review" class="tab px-4 py-2 rounded-lg text-sm font-semibold">Review</button>
-          <button role="tab" id="tab-brief" aria-selected="false" aria-controls="panel-brief" class="tab px-4 py-2 rounded-lg text-sm font-semibold">Draft brief</button>
-          <button role="tab" id="tab-checklist" aria-selected="false" aria-controls="panel-checklist" class="tab px-4 py-2 rounded-lg text-sm font-semibold">Checklist <span id="chkBadge" class="font-normal opacity-80"></span></button>
-          <button role="tab" id="tab-questions" aria-selected="false" aria-controls="panel-questions" class="tab px-4 py-2 rounded-lg text-sm font-semibold">Client questions</button>
+      <div class="min-w-0">
+        <div role="tablist" aria-label="Review sections" class="sticky top-20 z-10 tabbar flex gap-5 border-b border-rule overflow-x-auto">
+          <button role="tab" id="tab-review" aria-selected="true" aria-controls="panel-review" class="tab -mb-px border-b-2 border-transparent text-mute py-2.5 text-sm font-semibold whitespace-nowrap">Review</button>
+          <button role="tab" id="tab-brief" aria-selected="false" aria-controls="panel-brief" class="tab -mb-px border-b-2 border-transparent text-mute py-2.5 text-sm font-semibold whitespace-nowrap">Draft brief</button>
+          <button role="tab" id="tab-checklist" aria-selected="false" aria-controls="panel-checklist" class="tab -mb-px border-b-2 border-transparent text-mute py-2.5 text-sm font-semibold whitespace-nowrap">Checklist <span id="chkBadge" class="font-normal"></span></button>
+          <button role="tab" id="tab-questions" aria-selected="false" aria-controls="panel-questions" class="tab -mb-px border-b-2 border-transparent text-mute py-2.5 text-sm font-semibold whitespace-nowrap">Questions for client</button>
         </div>
-
-        <div id="panel-review" role="tabpanel" aria-labelledby="tab-review" class="mt-4 space-y-6"></div>
+        <div id="panel-review" role="tabpanel" aria-labelledby="tab-review" class="mt-4"></div>
         <div id="panel-brief" role="tabpanel" aria-labelledby="tab-brief" class="mt-4 hidden"></div>
         <div id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" class="mt-4 hidden"></div>
         <div id="panel-questions" role="tabpanel" aria-labelledby="tab-questions" class="mt-4 hidden"></div>
@@ -109,23 +132,67 @@
   </section>
 </main>
 
-<div id="toast" role="status" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-ink text-white text-sm rounded-lg px-4 py-2 shadow-lg hidden"></div>
+<div id="toast" role="status" class="fixed bottom-5 left-1/2 -translate-x-1/2 glass border border-rule text-white text-sm rounded-full px-4 py-2 shadow-lg z-40 hidden"></div>
 
 <script>
+// Particle background and the lit edge on the audit button (no libraries)
 (() => {
-  // Same origin by default. To host the page separately, set window.BRIEFREADY_API = "https://your-api".
-  const API_BASE = (window.BRIEFREADY_API || "").replace(/\/$/, "");
-  const STORE = "briefready:v1";
-  const TBC = "To be confirmed";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const c = document.getElementById("bg"), x = c.getContext("2d");
+  const cols = ["255,255,255", "125,211,252", "192,132,252", "244,114,182"];
+  let W, H, P = [], bursts = [], m = { x: -999, y: -999 };
+  function size() {
+    const r = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    c.width = W * r; c.height = H * r; x.setTransform(r, 0, 0, r, 0, 0);
+    P = Array.from({ length: Math.min(Math.round(W * H / 9000), 170) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.8 + 0.4, v: Math.random() * 0.25 + 0.05, c: cols[Math.random() * 4 | 0], a: Math.random() * 0.6 + 0.3, t: Math.random() * 6 }));
+  }
+  addEventListener("resize", size);
+  addEventListener("pointermove", (e) => { m.x = e.clientX; m.y = e.clientY; }, { passive: true });
+  addEventListener("pointerdown", (e) => { if (!reduce) bursts.push({ x: e.clientX, y: e.clientY, a: 0 }); }, { passive: true });
+  function tick() {
+    x.clearRect(0, 0, W, H);
+    for (const p of P) {
+      if (!reduce) { p.y -= p.v; p.t += 0.02; if (p.y < -5) { p.y = H + 5; p.x = Math.random() * W; } }
+      let ox = 0, oy = 0; const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy);
+      if (!reduce && d < 140 && d > 0) { const f = (1 - d / 140) * 28; ox = dx / d * f; oy = dy / d * f; }
+      for (const b of bursts) {
+        const bx = p.x - b.x, by = p.y - b.y, bd = Math.hypot(bx, by);
+        if (bd > 0) { const w = Math.exp(-(((bd - b.a * 520) / 46) ** 2)) * (1 - b.a) ** 2; ox += bx / bd * w * 56; oy += by / bd * w * 56; }
+      }
+      x.beginPath(); x.fillStyle = `rgba(${p.c},${p.a * (0.7 + 0.3 * Math.sin(p.t))})`;
+      x.shadowColor = `rgba(${p.c},.8)`; x.shadowBlur = 8; x.arc(p.x + ox, p.y + oy, p.r, 0, 6.283); x.fill();
+    }
+    bursts = bursts.filter((b) => (b.a += 0.011) < 1);
+    requestAnimationFrame(tick);
+  }
+  size(); tick();
 
+  const b = document.getElementById("analyzeBtn");
+  let ang = 0, lvl = 0.4, target = null, near = 0, t0 = performance.now();
+  addEventListener("pointermove", (e) => {
+    const r = b.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const dist = Math.hypot(Math.max(Math.abs(dx) - r.width / 2, 0), Math.max(Math.abs(dy) - r.height / 2, 0));
+    near = Math.max(0, 1 - dist / 300); target = near > 0 ? Math.atan2(dy, dx) * 180 / Math.PI + 90 : null;
+  }, { passive: true });
+  (function loop(t) {
+    const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
+    if (target == null) { if (!reduce) ang += dt * 40; } else { const d = ((target - ang + 540) % 360) - 180; ang += d * Math.min(1, dt * 8); }
+    lvl += ((target != null ? 0.4 + 0.6 * near : 0.55) - lvl) * Math.min(1, dt * 7);
+    b.style.setProperty("--a", ang + "deg"); b.style.setProperty("--i", lvl.toFixed(3));
+    requestAnimationFrame(loop);
+  })(t0);
+})();
+</script>
+<script>
+(() => {
+  const API_BASE = (window.BRIEFREADY_API || "").replace(/\/$/, "");
+  const STORE = "briefready:v1", TBC = "To be confirmed";
   const PRESETS = [
     "Hi, we need a modern website for our bakery quickly. It should be simple and clean, with an online ordering page. Our budget is around $800. Let me know when you can start, ASAP please.",
     "Please build a 5-page website for Lotus Yoga Studio: Home, Classes, Pricing, About and Contact. We will send all photos and copy by Dec 15. Launch must be on January 10. Keep it clean and easy to use on phones. Budget is $1,200 fixed. Done means the owner can approve each page on staging.",
     "Need an app like Uber but for dog walkers. Make it user friendly and fast, with good design. Can you do it cheap? Want to launch soon."
   ];
-
   let state = { raw: "", result: null, tab: "review" };
-
   const $ = (id) => document.getElementById(id);
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -137,64 +204,48 @@
     for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(kid));
     return el;
   };
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} };
+  const load = () => { try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (s && typeof s === "object") state = Object.assign(state, s); } catch (e) {} };
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ---------- persistence ----------
-  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
-  function load() {
-    try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (s && typeof s === "object") state = Object.assign(state, s); } catch (e) {}
-  }
-
-  // ---------- helpers ----------
-  function toast(msg) {
-    const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
-    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add("hidden"), 2000);
-  }
-  async function copy(text, okMsg = "Copied") {
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add("hidden"), 2000); }
+  async function copy(text, okMsg) {
     try { await navigator.clipboard.writeText(text); }
-    catch (e) {
-      const ta = h("textarea", { style: "position:fixed;opacity:0" }); ta.value = text;
-      document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
-    }
-    toast(okMsg);
+    catch (e) { const ta = h("textarea", { style: "position:fixed;opacity:0" }); ta.value = text; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+    toast(okMsg || "Copied");
   }
-  function autosize(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; }
-  function jump(id) {
+  const autosize = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
+  function pulse(id) {
     const el = $(id); if (!el) return;
-    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+    el.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "center" });
+    el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse");
   }
-  function showError(msg) { const b = $("errorBox"); b.textContent = msg; b.classList.toggle("hidden", !msg); }
-  const card = "bg-white border border-rule rounded-xl p-4 sm:p-5";
-  const smallBtn = "text-sm border border-rule rounded-lg px-3 py-1.5 hover:bg-paper font-medium";
+  const showError = (msg) => { const b = $("errorBox"); b.textContent = msg; b.classList.toggle("hidden", !msg); };
+  const btn = "text-sm border border-rule glass rounded-lg px-3 py-1.5 hover:border-ink font-medium";
+  const box = "glass border border-rule rounded-xl p-4 sm:p-5";
 
-  // ---------- analyze ----------
   async function analyze() {
     const raw = $("rawInput").value;
-    if (raw.trim().length < 5) return showError("Paste at least a sentence of the client's request.");
-    showError("");
-    setBusy(true);
+    if (raw.trim().length < 5) return showError("Paste at least one sentence of the client\u2019s request.");
+    showError(""); setBusy(true);
     try {
-      const res = await fetch(API_BASE + "/analyze", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw_request: raw })
-      });
+      const res = await fetch(API_BASE + "/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw_request: raw }) });
       if (!res.ok) {
-        let detail = "";
-        try { const j = await res.json(); detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch (e) {}
-        throw new Error(detail || ("Server returned " + res.status));
+        let d = ""; try { const j = await res.json(); d = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch (e) {}
+        throw new Error(d || "Server returned " + res.status);
       }
-      state.raw = raw; state.result = await res.json(); state.tab = "review";
-      save(); render();
-      $("results").scrollIntoView({ behavior: "smooth", block: "start" });
-    } catch (e) {
-      showError("The audit did not finish. " + e.message + " Your text is still here, so you can try again.");
-    } finally { setBusy(false); }
+      state.raw = raw; state.result = await res.json(); state.tab = "review"; save(); render();
+      $("results").scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
+    } catch (e) { showError("The audit didn\u2019t finish: " + e.message + " Your text is still here. Run it again."); }
+    finally { setBusy(false); }
   }
   function setBusy(b) {
     $("analyzeBtn").disabled = b; $("spinner").classList.toggle("hidden", !b);
-    $("analyzeLabel").textContent = b ? "Auditing..." : "Audit this request";
+    $("analyzeLabel").textContent = b ? "Auditing\u2026" : "Audit this request";
+    $("loading").classList.toggle("hidden", !b);
+    if (b) $("results").classList.add("hidden"); else if (state.result) $("results").classList.remove("hidden");
   }
 
-  // ---------- render ----------
   function render() {
     const r = state.result;
     $("results").classList.toggle("hidden", !r);
@@ -203,77 +254,74 @@
   }
 
   function renderStats() {
-    const s = state.result.verification_stats;
-    const chip = (n, label, cls) => h("div", { class: "rounded-lg border px-3 py-2 text-sm bg-white " + cls }, h("span", { class: "font-bold text-lg mr-1" }, String(n)), label);
+    const s = state.result.verification_stats, total = Math.max(1, s.confirmed_count + s.unclear_count + s.missing_count);
+    const seg = (n, c) => n ? h("div", { class: c, style: "width:" + (n / total * 100) + "%" }) : null;
+    const key = (n, label, c) => h("span", { class: "flex items-center gap-1.5" }, h("span", { class: "w-2.5 h-2.5 rounded-sm " + c }), h("b", {}, String(n)), label);
     $("statsBar").replaceChildren(
-      chip(s.confirmed_count, "confirmed", "border-ok/40 text-ok"),
-      chip(s.unclear_count, "unclear", "border-warn/40 text-warn"),
-      chip(s.missing_count, "missing", "border-gap/40 text-gap"),
-      chip(s.unverified_claims_blocked, "unverified claims blocked", "border-rule text-mute")
-    );
+      h("div", { class: "flex flex-wrap items-baseline justify-between gap-2" },
+        h("h2", { class: "font-semibold" }, s.confirmed_count + " of " + total + " points are firm enough to build from"),
+        s.unverified_claims_blocked ? h("span", { class: "text-sm text-mute" }, s.unverified_claims_blocked + " unsupported claim" + (s.unverified_claims_blocked === 1 ? "" : "s") + " removed") : null),
+      h("div", { class: "mt-3 flex h-3 rounded-full overflow-hidden bg-ground", role: "img", "aria-label": s.confirmed_count + " confirmed, " + s.unclear_count + " unclear, " + s.missing_count + " missing" },
+        seg(s.confirmed_count, "gr-ok"), seg(s.unclear_count, "gr-warn"), seg(s.missing_count, "gr-gap")),
+      h("div", { class: "mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm" },
+        key(s.confirmed_count, "confirmed", "gr-ok"), key(s.unclear_count, "unclear", "gr-warn"), key(s.missing_count, "missing", "gr-gap")));
   }
 
   function renderOriginal() {
     const r = state.result, raw = r.original_request, ranges = [];
     const add = (q, type, ref) => { if (!q) return; const s = raw.indexOf(q); if (s >= 0) ranges.push({ s, e: s + q.length, type, ref }); };
-    r.confirmed_requirements.forEach((c, i) => add(c.verbatim_quote, "confirmed", "item-c" + i));
-    r.unclear_wording.forEach((u, i) => add(u.phrase, "unclear", "item-u" + i));
+    r.confirmed_requirements.forEach((c, i) => add(c.verbatim_quote, "confirmed", "c" + i));
+    r.unclear_wording.forEach((u, i) => add(u.phrase, "unclear", "u" + i));
     ranges.sort((a, b) => a.s - b.s || b.e - a.e);
     const out = []; let pos = 0;
     for (const g of ranges) {
-      if (g.s < pos) continue; // skip overlaps; the item still appears in the review
+      if (g.s < pos) continue;
       if (g.s > pos) out.push(raw.slice(pos, g.s));
-      out.push(h("mark", { class: "hl hl-" + g.type, tabindex: "0", role: "button", title: "Show review item",
-        onclick: () => jump(g.ref), onkeydown: (e) => { if (e.key === "Enter") jump(g.ref); } }, raw.slice(g.s, g.e)));
+      out.push(h("mark", { id: "mark-" + g.ref, class: "hl hl-" + g.type, tabindex: "0", role: "button", title: "Show review item",
+        onclick: () => pulse("item-" + g.ref), onkeydown: (e) => { if (e.key === "Enter") pulse("item-" + g.ref); } }, raw.slice(g.s, g.e)));
       pos = g.e;
     }
     if (pos < raw.length) out.push(raw.slice(pos));
     $("original").replaceChildren(...out);
   }
 
-  function section(title, count, tone, kids, emptyMsg) {
-    return h("section", { class: card }, 
+  function group(title, count, tone, kids, empty) {
+    return h("section", { class: box + " mb-4" },
       h("h3", { class: "font-semibold flex items-center gap-2" }, title, h("span", { class: "text-sm font-medium rounded-full px-2 py-0.5 " + tone }, String(count))),
-      count ? h("div", { class: "mt-3 space-y-3" }, kids) : h("p", { class: "mt-2 text-sm text-mute" }, emptyMsg));
+      count ? h("div", { class: "mt-3 space-y-3" }, kids) : h("p", { class: "mt-2 text-sm text-mute" }, empty));
   }
+  const findBtn = (ref) => h("button", { class: "mt-2 text-sm font-medium text-ink underline underline-offset-4 hover:no-underline", onclick: () => pulse("mark-" + ref) }, "Find in request");
 
   function renderReview() {
     const r = state.result;
-    const quote = (q) => h("blockquote", { class: "font-serif italic border-l-4 border-rule pl-3 text-[16px]" }, "\u201C" + q + "\u201D");
-    const conf = r.confirmed_requirements.map((c, i) => h("article", { id: "item-c" + i, class: "rounded-lg border border-ok/30 bg-okbg/30 p-3", onclick: () => jump("original") },
-      h("div", { class: "text-sm font-semibold text-ok" }, c.category), h("p", { class: "mt-0.5" }, c.summary), h("div", { class: "mt-2" }, quote(c.verbatim_quote))));
-    const unc = r.unclear_wording.map((u, i) => h("article", { id: "item-u" + i, class: "rounded-lg border border-warn/30 bg-warnbg/40 p-3" },
-      h("div", { class: "font-serif italic" }, "\u201C" + u.phrase + "\u201D"),
+    const conf = r.confirmed_requirements.map((c, i) => h("article", { id: "item-c" + i, class: "rail-ok bg-white/5 rounded-r-lg p-3 pl-4" },
+      h("div", { class: "text-sm font-semibold text-ok" }, c.category), h("p", { class: "mt-0.5" }, c.summary),
+      h("blockquote", { class: "mt-2 font-serif text-[17px] text-mute" }, "\u201C" + c.verbatim_quote + "\u201D"), findBtn("c" + i)));
+    const unc = r.unclear_wording.map((u, i) => h("article", { id: "item-u" + i, class: "rail-warn bg-white/5 rounded-r-lg p-3 pl-4" },
+      h("div", { class: "font-serif text-[17px]" }, "\u201C" + u.phrase + "\u201D"),
       h("p", { class: "mt-1 text-sm" }, h("b", {}, "Risk: "), u.risk_reason),
-      h("p", { class: "mt-1 text-sm" }, h("b", {}, "Decide: "), u.clarification_needed)));
-    const mis = r.missing_decisions.map((m) => h("article", { class: "rounded-lg border border-dashed border-gap/50 bg-gapbg/60 p-3" },
-      h("div", { class: "flex flex-wrap items-center gap-2" }, h("b", {}, m.topic), h("span", { class: "text-xs rounded-full bg-white border border-gap/40 text-gap px-2 py-0.5" }, m.status)),
+      h("p", { class: "mt-1 text-sm" }, h("b", {}, "Decide: "), u.clarification_needed), findBtn("u" + i)));
+    const mis = r.missing_decisions.map((m) => h("article", { class: "rail-gap bg-white/5 rounded-r-lg p-3 pl-4" },
+      h("div", { class: "flex flex-wrap items-center gap-2" }, h("b", {}, m.topic), h("span", { class: "text-xs rounded-full glass border border-gap/40 text-gap px-2 py-0.5" }, m.status)),
       h("p", { class: "mt-1 text-sm" }, m.why_it_matters)));
     $("panel-review").replaceChildren(
-      section("Confirmed", conf.length, "bg-okbg text-ok", conf, "Nothing in this request is specific enough to confirm."),
-      section("Unclear wording", unc.length, "bg-warnbg text-warn", unc, "No vague wording found."),
-      section("Missing decisions", mis.length, "bg-gapbg text-gap", mis, "No gaps found."));
+      group("Confirmed", conf.length, "bg-okbg/20 text-ok", conf, "Nothing here is specific enough to confirm. Start with the client questions."),
+      group("Unclear wording", unc.length, "bg-warnbg/20 text-warn", unc, "No vague wording found."),
+      group("Missing decisions", mis.length, "bg-gapbg/20 text-gap", mis, "No gaps found."));
   }
 
-  // ----- draft brief (editable) -----
-  const BRIEF_FIELDS = [
-    ["project_overview", "Project overview"], ["confirmed_scope", "Confirmed scope (one item per line)"],
-    ["target_timeline", "Target timeline"], ["budget_and_constraints", "Budget and constraints"],
-    ["content_and_assets", "Content and assets"], ["definition_of_done", "Definition of done"]
-  ];
+  const BRIEF_FIELDS = [["project_overview", "Project overview"], ["confirmed_scope", "Confirmed scope (one item per line)"], ["target_timeline", "Target timeline"],
+    ["budget_and_constraints", "Budget and constraints"], ["content_and_assets", "Content and assets"], ["definition_of_done", "Definition of done"]];
   function briefToText() {
     const b = state.result.draft_brief;
-    return "# Project Brief\n\n" + BRIEF_FIELDS.map(([k, label]) => {
-      const v = Array.isArray(b[k]) ? b[k].map((x) => "- " + x).join("\n") : b[k];
-      return "## " + label.replace(/ \(.*\)/, "") + "\n" + v;
-    }).join("\n\n");
+    return "# Project Brief\n\n" + BRIEF_FIELDS.map(([k, l]) => "## " + l.replace(/ \(.*\)/, "") + "\n" + (Array.isArray(b[k]) ? b[k].map((x) => "- " + x).join("\n") : b[k])).join("\n\n");
   }
   function renderBrief() {
     const b = state.result.draft_brief;
-    const wrap = h("div", { class: card },
-      h("div", { class: "flex flex-wrap items-center justify-between gap-2" },
+    const wrap = h("div", { class: box },
+      h("div", { class: "flex flex-wrap items-start justify-between gap-2" },
         h("div", {}, h("h3", { class: "font-semibold" }, "Draft brief"), h("p", { class: "text-sm text-mute" }, "Built only from confirmed facts. Dashed fields are still open. Edit anything.")),
-        h("button", { class: smallBtn, onclick: () => copy(briefToText(), "Brief copied") }, "Copy brief")));
+        h("button", { class: btn, onclick: () => copy(briefToText(), "Brief copied") }, "Copy brief")));
     for (const [k, label] of BRIEF_FIELDS) {
       const isList = Array.isArray(b[k]);
       const ta = h("textarea", { id: "brief-" + k, rows: "2", class: "mt-1 w-full border border-rule rounded-lg p-2.5 leading-relaxed" });
@@ -286,74 +334,60 @@
     $("panel-brief").replaceChildren(wrap);
   }
 
-  // ----- checklist (editable) -----
   function renderChecklist() {
-    const list = state.result.deliverables_checklist;
-    const done = list.filter((x) => x.completed).length;
-    $("chkBadge").textContent = list.length ? done + "/" + list.length : "";
+    const list = state.result.deliverables_checklist, done = list.filter((x) => x.completed).length;
+    $("chkBadge").textContent = list.length ? "(" + done + "/" + list.length + ")" : "";
+    const refresh = () => { save(); renderChecklist(); selectTab("checklist"); };
     const rows = list.map((it, i) => {
-      const cb = h("input", { type: "checkbox", class: "mt-1.5 w-5 h-5 accent-ink shrink-0", "aria-label": "Mark done", onchange: (e) => { it.completed = e.target.checked; save(); renderChecklist(); selectTab("checklist"); } });
+      const cb = h("input", { type: "checkbox", class: "mt-1.5 w-5 h-5 accent-ink shrink-0", "aria-label": "Mark done", onchange: (e) => { it.completed = e.target.checked; refresh(); } });
       cb.checked = !!it.completed;
-      const txt = h("input", { type: "text", value: it.task, "aria-label": "Task", class: "w-full border border-rule rounded-lg px-2.5 py-1.5 " + (it.completed ? "line-through text-mute" : ""),
-        oninput: (e) => { it.task = e.target.value; save(); } });
+      const txt = h("input", { type: "text", value: it.task, "aria-label": "Task", class: "w-full border border-rule rounded-lg px-2.5 py-1.5 " + (it.completed ? "line-through text-mute" : ""), oninput: (e) => { it.task = e.target.value; save(); } });
       return h("li", { class: "flex gap-3 items-start" }, cb,
-        h("div", { class: "flex-1 min-w-0" }, txt,
-          h("p", { class: "mt-1 text-xs text-mute font-serif italic truncate", title: it.source_quote }, it.source_quote === "Added by you" ? "Added by you" : "From: \u201C" + it.source_quote + "\u201D")),
-        h("button", { class: "text-mute hover:text-gap text-sm px-2 py-1.5", "aria-label": "Delete task", onclick: () => { list.splice(i, 1); save(); renderChecklist(); selectTab("checklist"); } }, "Remove"));
+        h("div", { class: "flex-1 min-w-0" }, txt, h("p", { class: "mt-1 text-sm text-mute font-serif truncate", title: it.source_quote }, it.source_quote === "Added by you" ? "Added by you" : "From \u201C" + it.source_quote + "\u201D")),
+        h("button", { class: "text-mute hover:text-gap text-sm px-2 py-1.5", "aria-label": "Remove task", onclick: () => { list.splice(i, 1); refresh(); } }, "Remove"));
     });
     const add = h("input", { type: "text", id: "newTask", placeholder: "Add your own task", class: "flex-1 border border-rule rounded-lg px-2.5 py-1.5" });
     const addTask = () => {
       const v = add.value.trim(); if (!v) return;
       const n = list.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, "")) || 0), 0) + 1;
-      list.push({ id: "deliv-" + n, task: v, source_quote: "Added by you", completed: false });
-      save(); renderChecklist(); selectTab("checklist"); $("newTask").focus();
+      list.push({ id: "deliv-" + n, task: v, source_quote: "Added by you", completed: false }); refresh(); $("newTask").focus();
     };
     add.addEventListener("keydown", (e) => { if (e.key === "Enter") addTask(); });
-    const text = () => list.map((x) => (x.completed ? "- [x] " : "- [ ] ") + x.task).join("\n");
-    $("panel-checklist").replaceChildren(h("div", { class: card },
-      h("div", { class: "flex flex-wrap items-center justify-between gap-2" },
+    $("panel-checklist").replaceChildren(h("div", { class: box },
+      h("div", { class: "flex flex-wrap items-start justify-between gap-2" },
         h("div", {}, h("h3", { class: "font-semibold" }, "Deliverables checklist"), h("p", { class: "text-sm text-mute" }, "Each task traces to confirmed wording. Check off, edit, or add your own.")),
-        h("button", { class: smallBtn, onclick: () => copy(text(), "Checklist copied") }, "Copy checklist")),
-      list.length ? h("ul", { class: "mt-4 space-y-3" }, rows) : h("p", { class: "mt-4 text-sm text-mute" }, "Nothing was confirmed firmly enough to become a task. Add your own below, or get answers to the client questions first."),
-      h("div", { class: "mt-4 flex gap-2" }, add, h("button", { class: smallBtn, onclick: addTask }, "Add task"))));
+        h("button", { class: btn, onclick: () => copy(list.map((x) => (x.completed ? "- [x] " : "- [ ] ") + x.task).join("\n"), "Checklist copied") }, "Copy checklist")),
+      list.length ? h("ul", { class: "mt-4 space-y-3" }, rows) : h("p", { class: "mt-4 text-sm text-mute" }, "Nothing was firm enough to become a task. Send the client questions first, or add your own below."),
+      h("div", { class: "mt-4 flex gap-2" }, add, h("button", { class: btn, onclick: addTask }, "Add task"))));
   }
 
-  // ----- client questions (editable) -----
   function renderQuestions() {
-    const qs = state.result.client_questions;
-    const text = () => qs.map((q, i) => (i + 1) + ". " + q.question).join("\n");
+    const qs = state.result.client_questions, refresh = () => { save(); renderQuestions(); selectTab("questions"); };
     const rows = qs.map((q, i) => {
-      const ta = h("textarea", { rows: "2", "aria-label": "Question " + (i + 1), class: "w-full border border-rule rounded-lg p-2.5", oninput: (e) => { q.question = e.target.value; autosize(e.target); save(); } });
+      const ta = h("textarea", { rows: "2", "aria-label": "Question " + (i + 1), class: "w-full border border-rule rounded-lg p-2.5 mt-1", oninput: (e) => { q.question = e.target.value; autosize(e.target); save(); } });
       ta.value = q.question; requestAnimationFrame(() => autosize(ta));
       return h("li", { class: "flex gap-3 items-start" },
-        h("span", { class: "mt-2 w-6 text-center font-semibold text-mute" }, String(i + 1)),
+        h("span", { class: "mt-1 w-6 text-center font-semibold text-mute" }, String(i + 1)),
         h("div", { class: "flex-1 min-w-0" }, h("span", { class: "text-xs font-semibold text-mute" }, q.category), ta),
-        h("button", { class: "text-mute hover:text-gap text-sm px-2 py-1.5", onclick: () => { qs.splice(i, 1); qs.forEach((x, j) => (x.priority = j + 1)); save(); renderQuestions(); selectTab("questions"); } }, "Remove"));
+        h("button", { class: "text-mute hover:text-gap text-sm px-2 py-1.5", onclick: () => { qs.splice(i, 1); qs.forEach((x, j) => (x.priority = j + 1)); refresh(); } }, "Remove"));
     });
-    $("panel-questions").replaceChildren(h("div", { class: card },
-      h("div", { class: "flex flex-wrap items-center justify-between gap-2" },
+    $("panel-questions").replaceChildren(h("div", { class: box },
+      h("div", { class: "flex flex-wrap items-start justify-between gap-2" },
         h("div", {}, h("h3", { class: "font-semibold" }, "Questions for the client"), h("p", { class: "text-sm text-mute" }, "Most important first. Edit freely, then copy them all.")),
-        h("button", { class: "bg-ink text-white rounded-lg px-4 py-2 text-sm font-semibold hover:bg-black", onclick: () => copy(text(), "Questions copied") }, "Copy all questions")),
+        h("button", { class: "glass border border-rule text-white rounded-lg px-4 py-2 text-sm font-semibold hover:border-ink", onclick: () => copy(qs.map((q, i) => (i + 1) + ". " + q.question).join("\n"), "Questions copied") }, "Copy all questions")),
       qs.length ? h("ol", { class: "mt-4 space-y-3" }, rows) : h("p", { class: "mt-4 text-sm text-mute" }, "No questions left."),
-      h("button", { class: smallBtn + " mt-4", onclick: () => { qs.push({ priority: qs.length + 1, category: "Scope", question: "" }); save(); renderQuestions(); selectTab("questions"); } }, "Add question")));
+      h("button", { class: btn + " mt-4", onclick: () => { qs.push({ priority: qs.length + 1, category: "Scope", question: "" }); refresh(); } }, "Add question")));
   }
 
-  // ---------- tabs ----------
   const TABS = ["review", "brief", "checklist", "questions"];
   function selectTab(name) {
     state.tab = name; save();
-    TABS.forEach((t) => {
-      $("tab-" + t).setAttribute("aria-selected", String(t === name));
-      $("panel-" + t).classList.toggle("hidden", t !== name);
-    });
-    if (name === "brief") document.querySelectorAll("#panel-brief textarea").forEach(autosize);
-    if (name === "questions") document.querySelectorAll("#panel-questions textarea").forEach(autosize);
+    TABS.forEach((t) => { $("tab-" + t).setAttribute("aria-selected", String(t === name)); $("panel-" + t).classList.toggle("hidden", t !== name); });
+    document.querySelectorAll("#panel-" + name + " textarea").forEach(autosize);
   }
   TABS.forEach((t) => $("tab-" + t).addEventListener("click", () => selectTab(t)));
 
-  // ---------- wiring ----------
-  const input = $("rawInput");
-  const count = () => ($("charCount").textContent = input.value.length.toLocaleString());
+  const input = $("rawInput"), count = () => ($("charCount").textContent = input.value.length.toLocaleString());
   input.addEventListener("input", () => { count(); state.raw = input.value; save(); });
   input.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") analyze(); });
   $("analyzeBtn").addEventListener("click", analyze);
@@ -362,7 +396,6 @@
     if (!confirm("Clear the request, the review, and all your edits?")) return;
     state = { raw: "", result: null, tab: "review" }; input.value = ""; count(); showError(""); save(); render();
   });
-
   load(); input.value = state.raw || ""; count(); render();
 })();
 </script>
